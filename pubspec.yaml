@@ -1,0 +1,30 @@
+name: jurionaapp
+description: Juriona legal practice workspace for mobile and desktop.
+publish_to: none
+version: 0.1.0-alpha.1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  prism_ui:
+    git:
+      url: https://github.com/chen08209/prism_ui.git
+      ref: main
+  dio: ^5.9.0
+  flutter_secure_storage: ^9.2.4
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false
+  generate: true

@@ -1,0 +1,54 @@
+# Juriona App
+
+Juriona 的 Flutter 客户端，面向 Android、iOS、Windows 和 macOS。
+
+## 当前 UI 结构
+
+移动端 Android/iOS 使用一致的五项底部导航：
+
+- 首页：近期日程、待办、案件概览和快捷添加。
+- 案件：案件管理、客户管理、日程待办、财务管理。
+- AI：AI 会话、AI 配置、记忆、MCP、Skills。
+- 法规：法规导航、法律资讯、文书模板和法律工具箱。
+- 我的：邮箱、常用导航、工具箱、个人资料和设置。
+
+Windows/macOS 使用一致的左侧导航栏和宽屏内容区域。
+
+## 设计系统
+
+组件风格参考 [`prism_ui`](https://github.com/chen08209/prism_ui) 的 iOS 风格、卡片、列表行、导航和弹层设计。
+
+- 主色：`#1E293B`
+- 辅助色：`#F8FAFC`
+- 强调色：`#C8A45D`
+
+## 连接后端
+
+首次启动会要求输入：
+
+1. Juriona 后端地址，例如 `https://juriona.example.com` 或 `http://localhost:9852`；
+2. 邮箱；
+3. 密码。
+
+登录成功后，后端地址和 token 使用 `flutter_secure_storage` 保存。退出登录会清除本地凭据。
+
+## 本地运行
+
+需要 Flutter 3.47+：
+
+```bash
+flutter create --platforms=android,ios,windows,macos .
+flutter pub get
+flutter run
+```
+
+## GitHub Actions
+
+`.github/workflows/build.yml` 会构建：
+
+- Android APK 和 AAB；
+- Windows ZIP；
+- macOS ZIP；
+- 未签名 iOS Runner 包。
+
+iOS 真正发布到 App Store 还需要 Apple Developer 证书、Provisioning Profile、Bundle ID 和 GitHub Secrets；当前 workflow 使用 `--no-codesign`，用于验证和产出未签名构建包。
