@@ -16,7 +16,7 @@ Windows/macOS 使用一致的左侧导航栏和宽屏内容区域。
 
 ## 设计系统
 
-组件风格参考 [`prism_ui`](https://github.com/chen08209/prism_ui) 的 iOS 风格、卡片、列表行、导航和弹层设计。
+组件风格参考 [`prism_ui`](https://github.com/chen08209/prism_ui) 的 iOS 风格、卡片、列表行、导航和弹层设计。为保证 GitHub Actions 在干净环境构建，兼容 Flutter 3.50.3 的 Prism UI 副本放在 `third_party/prism_ui` 中。
 
 - 主色：`#1E293B`
 - 辅助色：`#F8FAFC`
@@ -34,13 +34,14 @@ Windows/macOS 使用一致的左侧导航栏和宽屏内容区域。
 
 ## 本地运行
 
-需要 Flutter 3.47+：
+需要 Flutter 3.50.3：
 
 ```bash
-flutter create --platforms=android,ios,windows,macos .
 flutter pub get
 flutter run
 ```
+
+仓库已经包含 `android/`、`ios/`、`windows/` 和 `macos/` 平台工程目录，不需要先执行 `flutter create`。
 
 ## GitHub Actions
 

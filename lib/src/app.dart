@@ -26,7 +26,11 @@ class _AppEntryState extends State<AppEntry> {
   void initState() {
     super.initState();
     store.read().then((value) {
-      if (mounted) setState(() { session = value; loading = false; });
+      if (mounted)
+        setState(() {
+          session = value;
+          loading = false;
+        });
     });
   }
 
@@ -37,7 +41,11 @@ class _AppEntryState extends State<AppEntry> {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) return const ColoredBox(color: jurionaSlate, child: Center(child: Text('加载中…')));
+    if (loading)
+      return const ColoredBox(
+        color: jurionaSlate,
+        child: Center(child: Text('加载中…')),
+      );
     return session == null
         ? ConnectionPage(onConnected: connected)
         : JurionaApp(
@@ -63,7 +71,8 @@ class JurionaApp extends StatefulWidget {
 class _JurionaAppState extends State<JurionaApp> {
   WorkspaceSection section = WorkspaceSection.home;
 
-  bool get isDesktop => !kIsWeb &&
+  bool get isDesktop =>
+      !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.macOS);
 
@@ -90,7 +99,12 @@ class _JurionaAppState extends State<JurionaApp> {
 }
 
 class DesktopShell extends StatelessWidget {
-  const DesktopShell({required this.section, required this.onSectionChanged, required this.child, super.key});
+  const DesktopShell({
+    required this.section,
+    required this.onSectionChanged,
+    required this.child,
+    super.key,
+  });
 
   final WorkspaceSection section;
   final ValueChanged<WorkspaceSection> onSectionChanged;
@@ -111,7 +125,12 @@ class DesktopShell extends StatelessWidget {
 }
 
 class MobileShell extends StatelessWidget {
-  const MobileShell({required this.section, required this.onSectionChanged, required this.child, super.key});
+  const MobileShell({
+    required this.section,
+    required this.onSectionChanged,
+    required this.child,
+    super.key,
+  });
 
   final WorkspaceSection section;
   final ValueChanged<WorkspaceSection> onSectionChanged;
@@ -124,7 +143,10 @@ class MobileShell extends StatelessWidget {
       child: Column(
         children: [
           Expanded(child: child),
-          MobileNavigationBar(section: section, onSectionChanged: onSectionChanged),
+          MobileNavigationBar(
+            section: section,
+            onSectionChanged: onSectionChanged,
+          ),
         ],
       ),
     );

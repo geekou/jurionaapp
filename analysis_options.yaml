@@ -1,3 +1,11 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - third_party/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

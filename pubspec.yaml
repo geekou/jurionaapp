@@ -13,9 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   prism_ui:
-    git:
-      url: https://github.com/chen08209/prism_ui.git
-      ref: main
+    path: third_party/prism_ui
   dio: ^5.9.0
   flutter_secure_storage: ^9.2.4
   intl: ^0.20.2

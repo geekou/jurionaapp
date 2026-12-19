@@ -2,8 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'src/app.dart';
-import 'src/api_client.dart';
-import 'src/connection_page.dart';
 import 'src/theme.dart';
 
 void main() {

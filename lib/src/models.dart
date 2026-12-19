@@ -10,9 +10,24 @@ class SectionDestination {
 }
 
 const sectionDestinations = [
-  SectionDestination(label: '首页', icon: IconData(0xe88a, fontFamily: 'MaterialIcons')),
-  SectionDestination(label: '案件', icon: IconData(0xe8b6, fontFamily: 'MaterialIcons')),
-  SectionDestination(label: 'AI', icon: IconData(0xe8b8, fontFamily: 'MaterialIcons')),
-  SectionDestination(label: '法规', icon: IconData(0xe873, fontFamily: 'MaterialIcons')),
-  SectionDestination(label: '我的', icon: IconData(0xe7fd, fontFamily: 'MaterialIcons')),
+  SectionDestination(
+    label: '首页',
+    icon: IconData(0xe88a, fontFamily: 'MaterialIcons'),
+  ),
+  SectionDestination(
+    label: '案件',
+    icon: IconData(0xe8b6, fontFamily: 'MaterialIcons'),
+  ),
+  SectionDestination(
+    label: 'AI',
+    icon: IconData(0xe8b8, fontFamily: 'MaterialIcons'),
+  ),
+  SectionDestination(
+    label: '法规',
+    icon: IconData(0xe873, fontFamily: 'MaterialIcons'),
+  ),
+  SectionDestination(
+    label: '我的',
+    icon: IconData(0xe7fd, fontFamily: 'MaterialIcons'),
+  ),
 ];
