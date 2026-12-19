@@ -18,7 +18,7 @@ class JurionaApiClient {
     : session = session,
       dio = Dio(
         BaseOptions(
-          baseUrl: '${session.baseUrl.replaceAll(RegExp(r'/$'), '')}/api/v1',
+          baseUrl: apiBaseUrl(session.baseUrl),
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(seconds: 60),
           headers: {'Accept': 'application/json'},
@@ -59,8 +59,9 @@ class JurionaAuthStore {
     final baseUrl = await storage.read(key: _baseUrl);
     final accessToken = await storage.read(key: _accessToken);
     final refreshToken = await storage.read(key: _refreshToken);
-    if (baseUrl == null || accessToken == null || refreshToken == null)
+    if (baseUrl == null || accessToken == null || refreshToken == null) {
       return null;
+    }
     return JurionaSession(
       baseUrl: baseUrl,
       accessToken: accessToken,
@@ -74,18 +75,32 @@ class JurionaAuthStore {
     await storage.write(key: _refreshToken, value: session.refreshToken);
   }
 
-  Future<void> clear() => storage.deleteAll();
+  Future<void> clear() async {
+    await storage.delete(key: _baseUrl);
+    await storage.delete(key: _accessToken);
+    await storage.delete(key: _refreshToken);
+  }
 }
+
+String serverBaseUrl(String value) {
+  var normalized = value.trim().replaceAll(RegExp(r'/+$'), '');
+  if (normalized.endsWith('/api/v1')) {
+    normalized = normalized.substring(0, normalized.length - '/api/v1'.length);
+  }
+  return normalized;
+}
+
+String apiBaseUrl(String value) => '${serverBaseUrl(value)}/api/v1';
 
 Future<JurionaSession> login({
   required String baseUrl,
   required String email,
   required String password,
 }) async {
-  final normalized = baseUrl.trim().replaceAll(RegExp(r'/$'), '');
+  final normalized = serverBaseUrl(baseUrl);
   final client = Dio(
     BaseOptions(
-      baseUrl: '$normalized/api/v1',
+      baseUrl: apiBaseUrl(normalized),
       connectTimeout: const Duration(seconds: 15),
     ),
   );

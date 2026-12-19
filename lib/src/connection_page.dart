@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -46,7 +47,15 @@ class _ConnectionPageState extends State<ConnectionPage> {
         password: password.text,
       );
       widget.onConnected(session);
-    } catch (e) {
+    } on DioException catch (exception) {
+      final data = exception.response?.data;
+      final message = data is Map && data['message'] is String
+          ? data['message'] as String
+          : null;
+      setState(
+        () => error = message == null ? '连接失败，请检查地址、账号和密码' : '连接失败：$message',
+      );
+    } catch (_) {
       setState(() => error = '连接失败，请检查地址、账号和密码');
     } finally {
       if (mounted) setState(() => loading = false);
