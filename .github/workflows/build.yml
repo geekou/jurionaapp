@@ -46,25 +46,47 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter build windows --release
-      - name: Build Windows installer
+      - name: Stage Visual C++ runtime
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (-not $vs) { throw 'Visual C++ Redistributable directory was not found' }
-          $redistVersion = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt" -Raw).Trim()
-          $runtime = "$vs\VC\Redist\MSVC\$redistVersion\x64\Microsoft.VC143.CRT"
-          Copy-Item "$runtime\*.dll" 'build/windows/x64/runner/Release' -ErrorAction Stop
-
-          $version = (Select-String '^version:\s+([0-9.]+)' pubspec.yaml).Matches[0].Groups[1].Value
+          if (-not $vs) { throw 'Visual Studio with the x64 C++ toolchain was not found.' }
+          $runtime = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory |
+            Sort-Object { [version]$_.Parent.Parent.Name } -Descending |
+            Select-Object -First 1
+          if (-not $runtime) {
+            Write-Host '::error::The Visual C++ x64 runtime directory is missing from the runner.'
+            exit 1
+          }
+          Copy-Item "$($runtime.FullName)\*.dll" 'build/windows/x64/runner/Release' -ErrorAction Stop
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Pattern '^version:\s+([0-9.]+)' -Path pubspec.yaml).Matches[0].Groups[1].Value
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppVersion=$version" 'windows\installer.iss'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) {
+            $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) {
+            $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          }
+          if (-not $iscc) {
+            Write-Host '::error::Inno Setup 6 compiler was not found on the runner.'
+            exit 1
+          }
+          $output = & $iscc "/DAppVersion=$version" 'windows\installer.iss' 2>&1
+          $output | Write-Host
+          if ($LASTEXITCODE -ne 0) {
+            foreach ($line in ($output | Select-Object -Last 4)) { Write-Host "::error::$line" }
+            exit 1
+          }
       - name: Verify Windows installer
         shell: pwsh
         run: |
           $destination = Join-Path $env:RUNNER_TEMP 'juriona-install-check'
-          $installer = Start-Process 'dist/juriona-windows-x64-setup.exe' -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$destination`"" -Wait -PassThru
+          $installerPath = (Resolve-Path 'dist/juriona-windows-x64-setup.exe').Path
+          $installer = Start-Process $installerPath -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$destination`"" -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Installer failed: $($installer.ExitCode)" }
           foreach ($file in @('jurionaapp.exe', 'flutter_windows.dll', 'msvcp140.dll', 'vcruntime140.dll', 'data/app.so', 'data/flutter_assets/AssetManifest.bin')) {
             if (-not (Test-Path -LiteralPath (Join-Path $destination $file) -PathType Leaf)) { throw "Missing installed file: $file" }
