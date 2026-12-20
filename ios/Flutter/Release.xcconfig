@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+JURIONA_IOS_BUNDLE_IDENTIFIER = com.example.jurionaapp
+#include? "ReleaseSigning.xcconfig"

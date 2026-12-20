@@ -14,6 +14,7 @@ final jurionaTheme = ThemeData(
         style: ColorStyle.soft,
       ).copyWith(
         primary: jurionaNavy,
+        onPrimary: const Color(0xFFFFFFFF),
         primaryFixed: jurionaNavy,
         primaryContainer: const Color(0xFFE2E8F0),
         onPrimaryContainer: jurionaNavy,
@@ -43,4 +44,13 @@ final jurionaDarkTheme = ThemeData(
         secondary: jurionaGold,
         tertiary: jurionaGold,
       ),
+);
+
+final jurionaSidebarTheme = jurionaDarkTheme.copyWith(
+  colorScheme: jurionaDarkTheme.colorScheme.copyWith(
+    primary: jurionaGold,
+    surface: jurionaNavy,
+    onSurface: jurionaSlate,
+    onSurfaceVariant: const Color(0xFFCBD5E1),
+  ),
 );

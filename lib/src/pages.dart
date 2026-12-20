@@ -98,7 +98,7 @@ class CasesPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SearchBar(hint: '搜索案件、客户或案由'),
+          const _UnavailableSearch(hint: '搜索案件、客户或案由'),
           const SizedBox(height: 18),
           SectionCard(
             title: '案件管理',
@@ -174,7 +174,7 @@ class LawsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SearchBar(hint: '搜索法规、条文、案由'),
+          const _UnavailableSearch(hint: '搜索法规、条文、案由'),
           const SizedBox(height: 18),
           SectionCard(
             title: '法规导航',
@@ -302,24 +302,20 @@ class _MetricCard extends StatelessWidget {
   }
 }
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.hint});
+class _UnavailableSearch extends StatelessWidget {
+  const _UnavailableSearch({required this.hint});
   final String hint;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      fill: const Color(0xFFFFFFFF),
-      child: Row(
-        children: [
-          const Icon(
-            IconData(0xe8b6, fontFamily: 'MaterialIcons'),
-            color: Color(0xFF64748B),
-          ),
-          const SizedBox(width: 12),
-          Text(hint, style: const TextStyle(color: Color(0xFF94A3B8))),
-        ],
+    return Semantics(
+      label: hint,
+      enabled: false,
+      excludeSemantics: true,
+      child: ExcludeFocus(
+        child: IgnorePointer(
+          child: SearchField(hintText: hint, fill: const Color(0xFFFFFFFF)),
+        ),
       ),
     );
   }
@@ -338,11 +334,7 @@ class _MenuGrid extends StatelessWidget {
         for (final item in items)
           SizedBox(
             width: 145,
-            child: Card(
-              onPressed: () {},
-              padding: const EdgeInsets.all(14),
-              child: Text(item, style: const TextStyle(color: jurionaNavy)),
-            ),
+            child: Card(padding: const EdgeInsets.all(14), child: Text(item)),
           ),
       ],
     );

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -18,7 +17,16 @@ class AppEntry extends StatefulWidget {
 }
 
 class _AppEntryState extends State<AppEntry> {
-  final store = JurionaAuthStore(const FlutterSecureStorage());
+  final store = const JurionaAuthStore(
+    FlutterSecureStorage(
+      // Developer ID signing is needed for the data protection keychain.
+      mOptions: MacOsOptions(
+        useDataProtectionKeyChain: !bool.fromEnvironment(
+          'JURIONA_AD_HOC_MACOS',
+        ),
+      ),
+    ),
+  );
   JurionaSession? session;
   bool loading = true;
 
@@ -71,19 +79,13 @@ class JurionaApp extends StatefulWidget {
 class _JurionaAppState extends State<JurionaApp> {
   WorkspaceSection section = WorkspaceSection.home;
 
-  bool get isDesktop =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.macOS);
-
   @override
   Widget build(BuildContext context) {
     final mobile = ViewScope.isMobileOf(context);
-    final desktop = isDesktop || !mobile;
     final page = sectionPage(section);
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: desktop
+      child: !mobile
           ? DesktopShell(
               section: section,
               onSectionChanged: (value) => setState(() => section = value),
@@ -142,8 +144,14 @@ class MobileShell extends StatelessWidget {
       color: jurionaSlate,
       child: Column(
         children: [
-          Expanded(child: child),
-          MobileNavigationBar(
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: child,
+            ),
+          ),
+          MobileNavigationDock(
             section: section,
             onSectionChanged: onSectionChanged,
           ),

@@ -45,11 +45,19 @@ flutter run
 
 ## GitHub Actions
 
-`.github/workflows/build.yml` 会构建：
+`.github/workflows/build.yml` 会构建四个平台，推送 `v*` 标签时将安装包发布到 [GitHub Releases](https://github.com/geekou/jurionaapp/releases)：
 
-- Android APK 和 AAB；
-- Windows ZIP；
-- macOS ZIP；
-- 未签名 iOS Runner 包。
+- Android：`juriona-android.apk`
+- Windows：`juriona-windows-x64-setup.exe`，安装后通过开始菜单启动
+- macOS：`juriona-macos.pkg`，安装到「应用程序」；当前未做 Developer ID 签名与公证
+- iOS：配置 Ad Hoc 签名后发布 `juriona-ios.ipa`，仅支持描述文件中登记的设备；未配置时只验证编译
 
-iOS 真正发布到 App Store 还需要 Apple Developer 证书、Provisioning Profile、Bundle ID 和 GitHub Secrets；当前 workflow 使用 `--no-codesign`，用于验证和产出未签名构建包。
+启用 iOS 安装包时，在仓库的 **Settings → Secrets and variables → Actions** 配置：
+
+| Secret | 内容 |
+| --- | --- |
+| `IOS_CERTIFICATE_BASE64` | 带私钥的 Apple Distribution `.p12`，使用 Base64 编码 |
+| `IOS_CERTIFICATE_PASSWORD` | `.p12` 导出密码 |
+| `IOS_PROVISIONING_PROFILE_BASE64` | 与证书匹配的 Ad Hoc `.mobileprovision`，使用 Base64 编码，包含已登记设备和明确的 Bundle ID |
+
+面向普通 iPhone 用户的分发需要通过 TestFlight 或 App Store。

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'models.dart';
@@ -16,36 +17,30 @@ class PageFrame extends StatelessWidget {
   final Widget child;
   final Widget? action;
 
+  static final _idle = ValueNotifier(false);
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w700,
-                        color: jurionaNavy,
-                      ),
-                    ),
-                  ),
-                  if (action != null) action!,
-                ],
-              ),
-            ),
+    return PrismScaffold(
+      bar: ScaffoldBar(
+        isCompact: false,
+        listenable: _idle,
+        loading: _idle,
+        builder: (_) => AppBar(
+          title: Text(title),
+          actions: [?action, const SizedBox(width: 12)],
+        ),
+      ),
+      body: Builder(
+        builder: (context) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            context.contentTopPadding,
+            16,
+            context.bottomInset + 24,
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            sliver: SliverToBoxAdapter(child: child),
-          ),
-        ],
+          child: child,
+        ),
       ),
     );
   }
@@ -91,36 +86,7 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-class QuickActionButton extends StatelessWidget {
-  const QuickActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      onPressed: onTap,
-      padding: const EdgeInsets.all(14),
-      fill: const Color(0xFFF8FAFC),
-      child: Column(
-        children: [
-          Icon(icon, color: jurionaGold, size: 25),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(color: jurionaNavy, fontSize: 13)),
-        ],
-      ),
-    );
-  }
-}
-
-class DesktopSidebar extends StatelessWidget {
+class DesktopSidebar extends StatefulWidget {
   const DesktopSidebar({
     required this.section,
     required this.onSectionChanged,
@@ -131,86 +97,39 @@ class DesktopSidebar extends StatelessWidget {
   final ValueChanged<WorkspaceSection> onSectionChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 248,
-      color: jurionaNavy,
-      padding: const EdgeInsets.fromLTRB(18, 28, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 0, 12, 34),
-            child: Text(
-              'JURIONA',
-              style: TextStyle(
-                color: Color(0xFFFFFFFF),
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-          for (final (index, destination) in sectionDestinations.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _SidebarItem(
-                selected: section.index == index,
-                destination: destination,
-                onTap: () => onSectionChanged(WorkspaceSection.values[index]),
-              ),
-            ),
-          const Spacer(),
-          const Text(
-            '律师工作台',
-            style: TextStyle(color: Color(0xFFAAB4C2), fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
+  State<DesktopSidebar> createState() => _DesktopSidebarState();
 }
 
-class _SidebarItem extends StatelessWidget {
-  const _SidebarItem({
-    required this.selected,
-    required this.destination,
-    required this.onTap,
-  });
-
-  final bool selected;
-  final SectionDestination destination;
-  final VoidCallback onTap;
+class _DesktopSidebarState extends State<DesktopSidebar> {
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      onPressed: onTap,
-      fill: selected ? jurionaGold : const Color(0x001E293B),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      child: Row(
-        children: [
-          Icon(
-            destination.icon,
-            color: selected ? jurionaNavy : const Color(0xFFD6DEE8),
-            size: 21,
-          ),
-          const SizedBox(width: 13),
-          Text(
-            destination.label,
-            style: TextStyle(
-              color: selected ? jurionaNavy : const Color(0xFFD6DEE8),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+    return Theme(
+      data: jurionaSidebarTheme,
+      child: Surface(
+        color: jurionaNavy,
+        child: NavigationSidebar(
+          expanded: _expanded,
+          selectedIndex: widget.section.index,
+          onToggle: () => setState(() => _expanded = !_expanded),
+          onSelected: (index) =>
+              widget.onSectionChanged(WorkspaceSection.values[index]),
+          destinations: [
+            for (final destination in sectionDestinations)
+              SidebarDestination(
+                glyph: destination.glyph,
+                label: destination.label,
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class MobileNavigationBar extends StatelessWidget {
-  const MobileNavigationBar({
+class MobileNavigationDock extends StatelessWidget {
+  const MobileNavigationDock({
     required this.section,
     required this.onSectionChanged,
     super.key,
@@ -221,14 +140,13 @@ class MobileNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
+    return NavigationDock(
       selectedIndex: section.index,
-      onDestinationSelected: (index) =>
-          onSectionChanged(WorkspaceSection.values[index]),
+      onSelected: (index) => onSectionChanged(WorkspaceSection.values[index]),
       destinations: [
         for (final destination in sectionDestinations)
-          NavigationDestination(
-            icon: Icon(destination.icon),
+          NavigationDockDestination(
+            glyph: destination.glyph,
             label: destination.label,
           ),
       ],
@@ -241,15 +159,14 @@ class AddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return IconButton.filled(
       onPressed: () => showAddMenu(context),
-      fill: jurionaGold,
-      padding: const EdgeInsets.all(12),
-      child: const Icon(
-        IconData(0xe145, fontFamily: 'MaterialIcons'),
-        color: jurionaNavy,
-        size: 22,
+      tooltip: '快速添加',
+      style: ButtonStyle.from(
+        backgroundColor: jurionaGold,
+        foregroundColor: jurionaNavy,
       ),
+      icon: const GlyphIcon(Glyph([GlyphPath('M12 5 V19 M5 12 H19')])),
     );
   }
 }
@@ -274,22 +191,14 @@ void showAddMenu(BuildContext context) {
               ),
             ),
             const SizedBox(height: 16),
-            for (final item in const [
-              ('添加案件', IconData(0xe8b6, fontFamily: 'MaterialIcons')),
-              ('添加客户', IconData(0xe7fd, fontFamily: 'MaterialIcons')),
-              ('添加日程', IconData(0xe8b5, fontFamily: 'MaterialIcons')),
-            ])
+            for (final label in const ['添加案件', '添加客户', '添加日程'])
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Card(
                   onPressed: () => Navigator.of(context).pop(),
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Icon(item.$2, color: jurionaGold),
-                      const SizedBox(width: 12),
-                      Text(item.$1),
-                    ],
+                  child: ListRow(
+                    title: Text(label),
+                    trailing: const GlyphIcon(Glyphs.chevronForward),
                   ),
                 ),
               ),

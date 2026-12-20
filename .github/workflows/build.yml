@@ -8,7 +8,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   android:
@@ -18,35 +21,59 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.3'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
       - run: flutter build apk --release
-      - run: flutter build appbundle --release
+      - name: Stage Android APK
+        run: install -D build/app/outputs/flutter-apk/app-release.apk dist/juriona-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: juriona-android
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
+          path: dist/juriona-android.apk
+          if-no-files-found: error
 
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.3'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build windows --release
-      - shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath juriona-windows.zip
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual C++ Redistributable directory was not found' }
+          $redistVersion = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt" -Raw).Trim()
+          $runtime = "$vs\VC\Redist\MSVC\$redistVersion\x64\Microsoft.VC143.CRT"
+          Copy-Item "$runtime\*.dll" 'build/windows/x64/runner/Release' -ErrorAction Stop
+
+          $version = (Select-String '^version:\s+([0-9.]+)' pubspec.yaml).Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$version" 'windows\installer.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Windows installer
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'juriona-install-check'
+          $installer = Start-Process 'dist/juriona-windows-x64-setup.exe' -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$destination`"" -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Installer failed: $($installer.ExitCode)" }
+          foreach ($file in @('jurionaapp.exe', 'flutter_windows.dll', 'msvcp140.dll', 'vcruntime140.dll', 'data/app.so', 'data/flutter_assets/AssetManifest.bin')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $destination $file) -PathType Leaf)) { throw "Missing installed file: $file" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: juriona-windows
-          path: juriona-windows.zip
+          path: dist/juriona-windows-x64-setup.exe
+          if-no-files-found: error
 
   macos:
     runs-on: macos-latest
@@ -55,36 +82,78 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.3'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
-      - run: flutter build macos --release
-      - name: Package macOS app
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build macos --release --dart-define=JURIONA_AD_HOC_MACOS=true
+      - name: Build macOS installer
+        shell: bash
         run: |
-          app_path=$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name '*.app' -print -quit)
-          test -n "$app_path"
-          ditto -c -k --sequesterRsrc --keepParent "$app_path" juriona-macos.zip
+          app_path=build/macos/Build/Products/Release/Juriona.app
+          test -d "$app_path"
+          codesign --verify --deep --strict "$app_path"
+          mkdir -p dist "$RUNNER_TEMP/juriona-pkg-root"
+          ditto "$app_path" "$RUNNER_TEMP/juriona-pkg-root/Juriona.app"
+          pkgbuild --analyze --root "$RUNNER_TEMP/juriona-pkg-root" "$RUNNER_TEMP/juriona-components.plist"
+          /usr/libexec/PlistBuddy -c 'Set :0:BundleIsRelocatable false' "$RUNNER_TEMP/juriona-components.plist"
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app_path/Contents/Info.plist")
+          pkgbuild --root "$RUNNER_TEMP/juriona-pkg-root" --component-plist "$RUNNER_TEMP/juriona-components.plist" \
+            --identifier com.example.jurionaapp.pkg --version "$version" --install-location /Applications dist/juriona-macos.pkg
+      - name: Verify macOS installer
+        run: |
+          sudo installer -pkg dist/juriona-macos.pkg -target /
+          test -x /Applications/Juriona.app/Contents/MacOS/Juriona
+          codesign --verify --deep --strict /Applications/Juriona.app
       - uses: actions/upload-artifact@v4
         with:
           name: juriona-macos
-          path: juriona-macos.zip
+          path: dist/juriona-macos.pkg
+          if-no-files-found: error
 
   ios:
     runs-on: macos-latest
+    outputs:
+      installer: ${{ steps.signing.outputs.installer }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.3'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - run: tar -czf juriona-ios-runner.tar.gz -C build/ios/iphoneos Runner.app
+      - run: flutter pub get --enforce-lockfile
+      - name: Check iOS release signing
+        id: signing
+        shell: bash
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* ]] || [[ -z "$IOS_CERTIFICATE_BASE64" && -z "$IOS_PROVISIONING_PROFILE_BASE64" ]]; then
+            echo 'installer=false' >> "$GITHUB_OUTPUT"
+          elif [[ -n "$IOS_CERTIFICATE_BASE64" && -n "$IOS_PROVISIONING_PROFILE_BASE64" ]]; then
+            echo 'installer=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::error::Configure both the iOS distribution certificate and Ad Hoc profile.'
+            exit 1
+          fi
+      - name: Verify iOS compilation without signing
+        if: steps.signing.outputs.installer == 'false'
+        run: flutter build ios --release --no-codesign
+      - name: Build signed iOS IPA
+        if: steps.signing.outputs.installer == 'true'
+        shell: bash
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bash .github/scripts/build-ios-ipa.sh
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.installer == 'true'
         with:
-          name: juriona-ios-unsigned
-          path: juriona-ios-runner.tar.gz
+          name: juriona-ios
+          path: dist/juriona-ios.ipa
+          if-no-files-found: error
 
   release:
     name: Publish GitHub Release
@@ -100,8 +169,27 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: List release assets
-        run: find release-assets -maxdepth 2 -type f -print
+      - name: Verify release installers
+        shell: bash
+        env:
+          IOS_INSTALLER: ${{ needs.ios.outputs.installer }}
+        run: |
+          test -s release-assets/juriona-android.apk
+          test -s release-assets/juriona-windows-x64-setup.exe
+          test -s release-assets/juriona-macos.pkg
+          if [[ "$IOS_INSTALLER" == true ]]; then test -s release-assets/juriona-ios.ipa; fi
+
+      - name: Write iOS release note
+        id: ios-note
+        shell: bash
+        env:
+          IOS_INSTALLER: ${{ needs.ios.outputs.installer }}
+        run: |
+          if [[ "$IOS_INSTALLER" == true ]]; then
+            echo 'text=- iOS：`juriona-ios.ipa`（Ad Hoc 签名），仅可安装到配置描述文件已登记的设备。' >> "$GITHUB_OUTPUT"
+          else
+            echo 'text=- iOS：已通过编译验证。此次没有 Apple 签名配置，因此不提供安装包。' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -109,39 +197,20 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: Juriona App ${{ github.ref_name }}
           body: |
-            ## Juriona App v0.1.0
+            Juriona 是面向律师的跨平台工作台客户端。首次打开时，输入你的 Juriona 后端地址、邮箱和密码即可登录。
 
-            Juriona 是面向律师工作场景的跨平台工作台客户端，支持连接自部署或远程 Juriona 后端。
+            ### 更新内容
 
-            ### 本版本包含
-
-            - Android、iOS、Windows 和 macOS 客户端构建。
-            - 首次启动输入后端地址、邮箱和密码即可登录。
-            - 安全保存登录会话，支持退出登录。
-            - 移动端统一的：首页、案件、AI、法规、我的五项导航。
-            - 桌面端统一的左侧导航工作台。
-            - 案件管理、客户管理、日程待办、财务管理入口。
-            - AI 配置、AI 记忆、MCP、Skills 和会话入口。
-            - 法规导航、法律资讯、文书模板和法律工具箱入口。
-            - 邮箱、常用导航、工具箱和个人设置入口。
+            - 更新应用图标，重新设计 Prism UI 登录页：手机单栏，桌面双栏。
+            - 手机使用 Prism UI 底部导航，桌面使用可折叠左栏。
+            - 修复首页 `+` 菜单无法打开的问题。业务入口和新增菜单仍在开发中。
 
             ### 下载说明
 
-            - Android：下载 APK 可直接安装；AAB 用于应用商店发布。
-            - Windows：下载 ZIP，解压后运行其中的 `.exe` 文件。
-            - macOS：下载 ZIP，解压后将应用拖入 Applications。
-            - iOS：当前提供未签名构建包，需要使用 Apple Developer 证书签名后才能安装到 iPhone 或发布到 App Store。
-
-            ### 连接后端
-
-            启动客户端后填写 Juriona 后端地址，例如：
-
-            ```text
-            https://juriona.example.com
-            ```
-
-            也可以填写包含 `/api/v1` 的 API 地址，客户端会自动规范化地址。
-
-            后端 API 默认路径为 `/api/v1`。
+            - Android：`juriona-android.apk`。如果上一版因签名不同无法覆盖安装，需要先卸载旧版，之后重新登录。
+            - Windows：`juriona-windows-x64-setup.exe`。安装程序未做 Authenticode 签名，可能出现 SmartScreen 提示。
+            - macOS：`juriona-macos.pkg`。安装到「应用程序」；安装包未做 Developer ID 签名与公证，系统可能拦截或要求确认。
+            ${{ steps.ios-note.outputs.text }}
           generate_release_notes: true
-          files: release-assets/**
+          fail_on_unmatched_files: true
+          files: release-assets/juriona-*
