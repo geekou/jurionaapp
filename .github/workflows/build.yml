@@ -108,5 +108,40 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Juriona App ${{ github.ref_name }}
+          body: |
+            ## Juriona App v0.1.0
+
+            Juriona 是面向律师工作场景的跨平台工作台客户端，支持连接自部署或远程 Juriona 后端。
+
+            ### 本版本包含
+
+            - Android、iOS、Windows 和 macOS 客户端构建。
+            - 首次启动输入后端地址、邮箱和密码即可登录。
+            - 安全保存登录会话，支持退出登录。
+            - 移动端统一的：首页、案件、AI、法规、我的五项导航。
+            - 桌面端统一的左侧导航工作台。
+            - 案件管理、客户管理、日程待办、财务管理入口。
+            - AI 配置、AI 记忆、MCP、Skills 和会话入口。
+            - 法规导航、法律资讯、文书模板和法律工具箱入口。
+            - 邮箱、常用导航、工具箱和个人设置入口。
+
+            ### 下载说明
+
+            - Android：下载 APK 可直接安装；AAB 用于应用商店发布。
+            - Windows：下载 ZIP，解压后运行其中的 `.exe` 文件。
+            - macOS：下载 ZIP，解压后将应用拖入 Applications。
+            - iOS：当前提供未签名构建包，需要使用 Apple Developer 证书签名后才能安装到 iPhone 或发布到 App Store。
+
+            ### 连接后端
+
+            启动客户端后填写 Juriona 后端地址，例如：
+
+            ```text
+            https://juriona.example.com
+            ```
+
+            也可以填写包含 `/api/v1` 的 API 地址，客户端会自动规范化地址。
+
+            后端 API 默认路径为 `/api/v1`。
           generate_release_notes: true
           files: release-assets/**
